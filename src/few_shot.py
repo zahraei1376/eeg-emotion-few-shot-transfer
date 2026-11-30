@@ -11,8 +11,8 @@ from src.prototypes import nearest_prototype
 from src.seed_vii import CLASSES
 
 
-def score(labels, predictions, novel):
-    matrix = confusion_matrix(labels, predictions, labels=np.arange(len(CLASSES)))
+def score(labels, predictions, novel, classes=CLASSES):
+    matrix = confusion_matrix(labels, predictions, labels=np.arange(len(classes)))
     recalls = matrix.diagonal() / matrix.sum(axis=1)
     shared_trials = labels != novel
     return {
@@ -20,17 +20,17 @@ def score(labels, predictions, novel):
         "shared_recall": float(np.delete(recalls, novel).mean()),
         "novel_recall": float(recalls[novel]),
         "shared_predicted_as_novel": float(np.mean(predictions[shared_trials] == novel)),
-        **{f"recall_{name}": float(recalls[i]) for i, name in enumerate(CLASSES)},
+        **{f"recall_{name}": float(recalls[i]) for i, name in enumerate(classes)},
     }
 
 
-def score_support(query_vectors, query_labels, support_vectors, prototypes, novel):
+def score_support(query_vectors, query_labels, support_vectors, prototypes, novel, classes=CLASSES):
     fitted = prototypes.copy()
     fitted[novel] = support_vectors.mean(axis=0)
-    return score(query_labels, nearest_prototype(query_vectors, fitted), novel)
+    return score(query_labels, nearest_prototype(query_vectors, fitted), novel, classes)
 
 
-def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support):
+def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support, classes=CLASSES):
     # Reserve both trials in each pair for identical queries in the two budgets.
     results = []
     novel_indices = np.flatnonzero(labels == novel)
@@ -45,7 +45,7 @@ def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support
         query[pair] = False
         for budget in (1, 2):
             support_indices = pair[:budget]
-            metrics = score_support(vectors[query], labels[query], vectors[support_indices], prototypes, novel)
+            metrics = score_support(vectors[query], labels[query], vectors[support_indices], prototypes, novel, classes)
             results.append({
                 "subject": int(subject),
                 "episode": episode,
@@ -58,9 +58,9 @@ def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support
     return results
 
 
-def summarize(results):
+def summarize(results, classes=CLASSES):
     metrics = ["balanced_accuracy", "shared_recall", "novel_recall", "shared_predicted_as_novel"]
-    metrics += [f"recall_{name}" for name in CLASSES]
+    metrics += [f"recall_{name}" for name in classes]
     participants = sorted({row["subject"] for row in results})
     by_budget = {}
     for budget in (1, 2):

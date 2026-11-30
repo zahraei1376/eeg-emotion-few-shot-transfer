@@ -38,19 +38,19 @@ def worksheet_rows(workbook):
     return rows
 
 
-def trial_features(signal):
+def trial_features(signal, channel_count=62):
     signal = np.asarray(signal, dtype=np.float64)
-    if (signal.ndim != 2 or signal.shape[0] != 62 or signal.shape[1] < WINDOW
+    if (signal.ndim != 2 or signal.shape[0] != channel_count or signal.shape[1] < WINDOW
             or not np.isfinite(signal).all()):
-        raise ValueError("Expected a finite 62-channel EEG trial at least four seconds long.")
+        raise ValueError(f"Expected a finite {channel_count}-channel EEG trial at least four seconds long.")
     signal = signal - signal.mean(axis=0, keepdims=True)
     windows = signal.shape[1] // WINDOW
     by_band = []
     for sos in FILTERS:
         filtered = sosfiltfilt(sos, signal, axis=1)[:, :windows * WINDOW]
-        variance = filtered.reshape(62, windows, WINDOW).var(axis=2)
+        variance = filtered.reshape(channel_count, windows, WINDOW).var(axis=2)
         if np.any(variance <= 0):
             raise ValueError("Found a zero-variance EEG band in a trial.")
         by_band.append(0.5 * np.log(2 * np.pi * np.e * variance))
-    de = np.stack(by_band, axis=2).transpose(1, 0, 2).reshape(windows, 310).astype(np.float32)
+    de = np.stack(by_band, axis=2).transpose(1, 0, 2).reshape(windows, channel_count * len(BANDS)).astype(np.float32)
     return de.mean(axis=0, dtype=np.float64).astype(np.float32)
