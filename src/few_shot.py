@@ -24,10 +24,15 @@ def score(labels, predictions, novel):
     }
 
 
+def score_support(query_vectors, query_labels, support_vectors, prototypes, novel):
+    fitted = prototypes.copy()
+    fitted[novel] = support_vectors.mean(axis=0)
+    return score(query_labels, nearest_prototype(query_vectors, fitted), novel)
+
+
 def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support):
     # Reserve both trials in each pair for identical queries in the two budgets.
     results = []
-    prototypes = prototypes.copy()
     novel_indices = np.flatnonzero(labels == novel)
     pairs = list(permutations(novel_indices, 2))
     episodes = support["episodes_per_subject"]
@@ -40,8 +45,7 @@ def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support
         query[pair] = False
         for budget in (1, 2):
             support_indices = pair[:budget]
-            prototypes[novel] = vectors[support_indices].mean(axis=0)
-            predictions = nearest_prototype(vectors[query], prototypes)
+            metrics = score_support(vectors[query], labels[query], vectors[support_indices], prototypes, novel)
             results.append({
                 "subject": int(subject),
                 "episode": episode,
@@ -49,7 +53,7 @@ def evaluate_person(vectors, labels, trials, subject, prototypes, novel, support
                 "support_trials": " ".join(map(str, trials[support_indices])),
                 "reserved_trials": " ".join(map(str, trials[pair])),
                 "query_trials": " ".join(map(str, trials[query])),
-                **score(labels[query], predictions, novel),
+                **metrics,
             })
     return results
 

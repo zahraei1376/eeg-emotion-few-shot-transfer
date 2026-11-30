@@ -116,3 +116,24 @@ For separate feature archives, pass the SEED-VII NPZ to `--source` and the SEED-
 | Shared trials predicted as fear | 61.79% | 73.11% | +11.32 |
 
 The three-class model from Stage 3 scored 38.02% on the same shared trials with only three possible outputs. The second support trial improved fear recall in the four-class classifier, while more shared trials were predicted as fear and overall balanced accuracy decreased slightly. These descriptive results apply to this prototype classifier, one held-out emotion and same-participant support. The working protocol has not yet been confirmed by the supervisor.
+
+### Stage 4 follow-up: support from other participants
+
+For each of the 300 original Stage 4 episodes, we keep the exact same SEED-IV query participant and 70 query trials. We use the same SEED-VII scaler and class prototypes, and form the fear prototype with the same mean-vector method and one- or two-trial budgets. In the other-person condition, a different SEED-IV participant supplies recordings for the same reserved clips and sessions. Both support trials in a pair come from the same donor. A fixed seed breaks ties among the least used eligible donors for each test participant. The test participant's EEG is used only for scoring in the other-person condition. All 15 participants and 300 episodes had both matched support trials, so no episodes were dropped.
+
+First run Stage 4 as above, then pass its output directory and the same feature archive to the comparison script:
+
+```powershell
+.\.venv\Scripts\python.exe experiments/04_cross_dataset_new_classes/compare_support_origin.py --source "PATH_TO_PILOT_TRIAL_FEATURES.npz" --stage4-output outputs/04_cross_dataset_new_classes --output outputs/04_support_origin
+```
+
+If Stage 4 used separate archives, also pass the same SEED-IV NPZ to `--target`. The comparison writes `summary.json` and `episodes.csv` with the matched query IDs, donor IDs, and support IDs. If no donor can supply both reserved trials, that episode is reported and excluded from both conditions and budgets.
+
+| Metric | 1 shot, self | 1 shot, other | 2 shots, self | 2 shots, other |
+| --- | ---: | ---: | ---: | ---: |
+| Balanced accuracy over four classes | 28.71% | 28.77% | 27.95% | 28.96% |
+| Mean recall of shared classes | 14.61% | 30.89% | 10.33% | 29.80% |
+| Fear recall | 71.00% | 22.40% | 80.79% | 26.44% |
+| Shared trials predicted as fear | 61.79% | 19.08% | 73.11% | 22.25% |
+
+Other-person support led to fewer false fear predictions and better shared-class recall, alongside much lower fear recall. The four-class balanced accuracy was close in the two conditions. This comparison is descriptive and uses the same original cohort with matched support stimuli.
