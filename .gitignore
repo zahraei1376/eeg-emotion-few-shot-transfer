@@ -1,0 +1,21 @@
+# Local environments and settings
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+
+# EEG data, derived features and local runs
+/data/
+/outputs/
+*.mat
+*.cnt
+*.edf
+*.bdf
+*.fif
+*.npy
+*.npz
+*.joblib

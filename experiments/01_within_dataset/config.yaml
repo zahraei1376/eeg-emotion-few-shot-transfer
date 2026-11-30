@@ -1,0 +1,8 @@
+dataset: SEED-VII
+classes: [neutral, sad, fear, happy]
+split:
+  folds: 5
+  seed: 42
+model:
+  C: 1.0
+  max_iter: 2000
