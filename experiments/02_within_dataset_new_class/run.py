@@ -12,9 +12,9 @@ import numpy as np
 import sklearn
 import yaml
 from sklearn.metrics import confusion_matrix
-from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from src.prototypes import fit_prototypes, nearest_prototype
 from src.seed_vii import CLASSES, load_trials, subject_folds
 
 
@@ -41,11 +41,9 @@ def evaluate(features, labels, subjects, trials, config):
     ):
         # Novel trials are excluded before any parameters are fitted.
         base = train[labels[train] != novel]
-        scaler = StandardScaler().fit(features[base])
-        base_vectors = scaler.transform(features[base])
+        scaler, shared_prototypes = fit_prototypes(features[base], labels[base], shared)
         prototypes = np.empty((len(CLASSES), features.shape[1]), dtype=np.float64)
-        for label in shared:
-            prototypes[label] = base_vectors[labels[base] == label].mean(axis=0)
+        prototypes[shared] = shared_prototypes
 
         test_subjects = np.unique(subjects[test])
         folds.append({
@@ -74,8 +72,7 @@ def evaluate(features, labels, subjects, trials, config):
                 for budget in (1, 2):
                     support_indices = pair[:budget]
                     prototypes[novel] = vectors[support_indices].mean(axis=0)
-                    distance = ((vectors[query, None, :] - prototypes[None, :, :]) ** 2).sum(axis=2)
-                    predictions = distance.argmin(axis=1)
+                    predictions = nearest_prototype(vectors[query], prototypes)
                     results.append({
                         "fold": fold,
                         "subject": int(subject),

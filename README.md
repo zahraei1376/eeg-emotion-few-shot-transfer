@@ -6,7 +6,7 @@ Can a model trained on only some emotion classes in a source EEG dataset recogni
 | --- | --- | --- |
 | 1 | Supervised classification within one dataset | Implemented |
 | 2 | Introduce a new emotion within one dataset | Implemented |
-| 3 | Transfer across datasets with shared classes and no labeled target support | Planned |
+| 3 | Transfer across datasets with shared classes and no labeled target support | Implemented |
 | 4 | Transfer across datasets with shared and new classes | Planned |
 
 ## Stage 1
@@ -68,3 +68,30 @@ The same pilot NPZ accepted by Stage 1 also works here. The runner saves fold an
 | Shared trials predicted as fear | 55.63% | 69.20% | +13.56 |
 
 The additional labeled trial improved fear recall and also increased false fear predictions on shared emotions. This is a descriptive result for one held-out emotion and same-participant support. The 400 paired episodes reuse trials and come from 20 participants.
+
+## Stage 3
+
+We fit the prototype classifier on 640 SEED-VII trials from 20 participants and evaluate it on 810 SEED-IV trials from 15 participants. Both use neutral, sad, and happy. Only SEED-VII training trials fit the scaler and class means. SEED-IV labels are used to select the shared classes for evaluation and to score predictions. There is no target support or target normalization. Fear is reserved for Stage 4, where it will be novel to the trained model.
+
+The pilot archive holds both datasets and can be passed as `--source` on its own. The archive's `target_*` arrays contain SEED-VII and its `source_*` arrays contain SEED-IV, reflecting their roles in the older pilot.
+
+```powershell
+.\.venv\Scripts\python.exe experiments/03_cross_dataset_shared_classes/run.py --source "PATH_TO_PILOT_TRIAL_FEATURES.npz" --output outputs/03_cross_dataset_shared_classes
+```
+
+For a fresh extraction, prepare the SEED-VII NPZ as in Stage 1. Obtain [SEED-IV from the dataset authors](https://bcmi.sjtu.edu.cn/home/seed/seed-iv.html) and pass the directories for both releases so the SEED-IV preparation script can verify the 62-channel order. It uses the same trial feature extractor as SEED-VII.
+
+```powershell
+.\.venv\Scripts\python.exe experiments/03_cross_dataset_shared_classes/prepare_seed_iv.py --dataset data/SEED-IV --seed-vii-dataset data/SEED-VII --output data/seed_iv_trials.npz
+.\.venv\Scripts\python.exe experiments/03_cross_dataset_shared_classes/run.py --source data/seed_vii_trials.npz --target data/seed_iv_trials.npz --output outputs/03_cross_dataset_shared_classes
+```
+
+| Metric | Score |
+| --- | ---: |
+| Balanced accuracy | 38.02% |
+| Accuracy | 38.02% |
+| Neutral recall | 20.00% |
+| Sad recall | 70.37% |
+| Happy recall | 23.70% |
+
+The target classes are balanced at 270 trials each. The expected balanced accuracy of a uniform three-class guess is 33.33%. This run used the previously prepared features. The pilot verified channel order, with possible upstream processing and physical-unit differences between releases. Clip overlap between the two releases was not audited for this run.

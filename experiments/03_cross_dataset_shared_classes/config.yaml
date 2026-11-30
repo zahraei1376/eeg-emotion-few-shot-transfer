@@ -1,0 +1,3 @@
+source_dataset: SEED-VII
+target_dataset: SEED-IV
+shared_classes: [neutral, sad, happy]
