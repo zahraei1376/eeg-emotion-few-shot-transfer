@@ -7,7 +7,7 @@ Can a model trained on only some emotion classes in a source EEG dataset recogni
 | 1 | Supervised classification within one dataset | Implemented |
 | 2 | Introduce a new emotion within one dataset | Implemented |
 | 3 | Transfer across datasets with shared classes and no labeled target support | Implemented |
-| 4 | Transfer across datasets with shared and new classes | Planned |
+| 4 | Transfer across datasets with shared and new classes | Implemented |
 
 ## Stage 1
 
@@ -95,3 +95,24 @@ For a fresh extraction, prepare the SEED-VII NPZ as in Stage 1. Obtain [SEED-IV 
 | Happy recall | 23.70% |
 
 The target classes are balanced at 270 trials each. The expected balanced accuracy of a uniform three-class guess is 33.33%. This run used the previously prepared features. The pilot verified channel order, with possible upstream processing and physical-unit differences between releases. Clip overlap between the two releases was not audited for this run.
+
+## Stage 4
+
+We reuse the Stage 3 source training code and configuration. The scaler and the neutral, sad, and happy prototypes are fitted only on 640 SEED-VII trials and remain fixed. Fear is novel to this model because all SEED-VII fear trials were excluded before fitting. At test time, one or two labeled SEED-IV fear trials from the person being evaluated supply a fourth prototype. The model then predicts among all four classes.
+
+For each of 15 SEED-IV participants, we draw 20 ordered pairs of distinct fear trials from the three available sessions. Both trials in each pair are reserved before scoring. The one-shot model uses the first trial and the two-shot model uses both. Each condition is tested on the same 70 separate trials, including 54 shared and 16 fear trials. Support and query can come from the same session. Scores are averaged within each participant, then across participants. These 300 paired episodes reuse recordings and represent 15 participants.
+
+```powershell
+.\.venv\Scripts\python.exe experiments/04_cross_dataset_new_classes/run.py --source "PATH_TO_PILOT_TRIAL_FEATURES.npz" --output outputs/04_cross_dataset_new_classes
+```
+
+For separate feature archives, pass the SEED-VII NPZ to `--source` and the SEED-IV NPZ to `--target`. The runner writes aggregate and participant scores to `summary.json` and pair membership to `episodes.csv`.
+
+| Metric | 1 shot | 2 shots | Change (pp) |
+| --- | ---: | ---: | ---: |
+| Balanced accuracy over four classes | 28.71% | 27.95% | −0.76 |
+| Mean recall of shared classes | 14.61% | 10.33% | −4.28 |
+| Fear recall | 71.00% | 80.79% | +9.79 |
+| Shared trials predicted as fear | 61.79% | 73.11% | +11.32 |
+
+The three-class model from Stage 3 scored 38.02% on the same shared trials with only three possible outputs. The second support trial improved fear recall in the four-class classifier, while more shared trials were predicted as fear and overall balanced accuracy decreased slightly. These descriptive results apply to this prototype classifier, one held-out emotion and same-participant support. The working protocol has not yet been confirmed by the supervisor.
