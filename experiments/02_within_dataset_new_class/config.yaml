@@ -1,0 +1,8 @@
+dataset: SEED-VII
+novel_class: fear
+split:
+  folds: 5
+  seed: 42
+support:
+  episodes_per_subject: 20
+  seed: 2026

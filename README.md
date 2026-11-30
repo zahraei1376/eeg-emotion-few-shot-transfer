@@ -5,7 +5,7 @@ Can a model trained on only some emotion classes in a source EEG dataset recogni
 | Stage | Experiment | Status |
 | --- | --- | --- |
 | 1 | Supervised classification within one dataset | Implemented |
-| 2 | Introduce a new emotion within one dataset | Planned |
+| 2 | Introduce a new emotion within one dataset | Implemented |
 | 3 | Transfer across datasets with shared classes and no labeled target support | Planned |
 | 4 | Transfer across datasets with shared and new classes | Planned |
 
@@ -47,3 +47,24 @@ The pilot feature archive gave **41.09% balanced accuracy** and **41.36% accurac
 | Sad recall | 34.58% |
 | Fear recall | 44.58% |
 | Happy recall | 47.08% |
+
+## Stage 2
+
+We hold out **fear** from initial training and use the same SEED-VII features and five participant folds as in Stage 1. The model uses the training participants' neutral, sad, and happy trials to fit a scaler and calculate one mean vector per class. For each test participant, one or two labeled fear trials from that participant supply the fear mean vector. The model predicts the class whose vector has the smallest Euclidean distance. This prototype classifier can add a class directly; the Stage 1 result uses logistic regression and is a separate supervised reference.
+
+For each participant we sample 20 ordered pairs of distinct fear trials with a fixed seed. The one-shot model uses the first trial and the two-shot model uses both. Both trials are reserved in both conditions, so each pair uses exactly the same 42 query trials (32 shared and 10 fear). We average episode scores within each person and then average across the 20 participants.
+
+```powershell
+.\.venv\Scripts\python.exe experiments/02_within_dataset_new_class/run.py --input data/seed_vii_trials.npz --output outputs/02_within_dataset_new_class
+```
+
+The same pilot NPZ accepted by Stage 1 also works here. The runner saves fold and participant results in `summary.json` and the paired support and query trial IDs in `episodes.csv`.
+
+| Metric | 1 shot | 2 shots | Change (pp) |
+| --- | ---: | ---: | ---: |
+| Balanced accuracy | 30.98% | 30.17% | −0.81 |
+| Mean recall of shared classes | 19.04% | 13.39% | −5.66 |
+| Fear recall | 66.80% | 80.53% | +13.73 |
+| Shared trials predicted as fear | 55.63% | 69.20% | +13.56 |
+
+The additional labeled trial improved fear recall and also increased false fear predictions on shared emotions. This is a descriptive result for one held-out emotion and same-participant support. The 400 paired episodes reuse trials and come from 20 participants.
